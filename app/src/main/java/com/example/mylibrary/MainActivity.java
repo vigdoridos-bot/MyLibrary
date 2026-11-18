@@ -75,7 +75,7 @@ public class MainActivity extends AppCompatActivity {
                 String etAuthor = author.getText().toString();
 
                 if (etPage.isEmpty()) {
-                    page.setError("חובה למלא מספר עמודים");
+                    page.setError("חובה למלא     מספר עמודים");
                     page.requestFocus();
 
                 }
