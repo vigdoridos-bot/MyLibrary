@@ -22,7 +22,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 public class MainActivity extends AppCompatActivity {
     FirebaseFirestore db;
-    EditText etBook, etAuthor, etPages;
+    EditText etBook, etAuthor, etPages,etRead;
     TextView tvStatus;
 
     @Override
@@ -38,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
        EditText page = findViewById(R.id.etPages);
+        EditText pagesRead = findViewById(R.id.etRead);
        EditText book = findViewById(R.id.etBook);
        EditText author = findViewById(R.id.etAuthor);
        Button btnSave = findViewById(R.id.btnSave);
@@ -52,9 +53,36 @@ public class MainActivity extends AppCompatActivity {
                         .addOnSuccessListener(new OnSuccessListener<DocumentSnapshot>() {
                             @Override
                             public void onSuccess(DocumentSnapshot doc) {
+                                if (!doc.exists()) {
+                                    tvStatus.setText("עוד אין ספר שמור");
+                                    return;
+                                }
                                 book.setText(doc.getString("title"));
                                 author.setText(doc.getString("author"));
-                                tvStatus.setText("נטען מהענן");
+
+
+                                Long pages = doc.getLong("pages");
+                                Long readLong = doc.getLong("pagesRead");
+
+                                int total = 0;
+                                if (pages != null) {
+                                    total = pages.intValue();
+                                }
+
+                                int read = 0;
+                                if (readLong != null) {
+                                    read = readLong.intValue();
+                                }
+
+                                page.setText(String.valueOf(total));
+                                pagesRead.setText(String.valueOf(read));
+
+                                int percent = 0;
+                                if (total > 0) {
+                                    percent = (int) Math.round((read * 100.0) / total);
+                                }
+
+                                tvStatus.setText("קראת " + read + " מתוך " + total + " עמודים (" + percent + "%)");
                             }
                         })
                         .addOnFailureListener(new OnFailureListener() {
@@ -69,11 +97,21 @@ public class MainActivity extends AppCompatActivity {
         btnSave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                // קריאת הטקסט מתבצעת ברגע הלחיצה, ולא בהפעלת המסך
                 String etPage = page.getText().toString();
+                String etRead = pagesRead.getText().toString();
                 String etBook = book.getText().toString();
                 String etAuthor = author.getText().toString();
+                boolean flag =true;
+                if(!etRead.isEmpty() && !etPage.isEmpty()){
 
+                    int pageNum=Integer.parseInt(etPage);
+                    int readNum=Integer.parseInt(etRead);
+                    if(readNum < 0 || readNum > pageNum){
+                        flag =false;
+                        pagesRead.setError("מספר העמודים שקראת חייב להיות בין 1 ל-" + (pageNum));
+                        pagesRead.requestFocus();
+                    }
+                }
                 if (etPage.isEmpty()) {
                     page.setError("חובה למלא     מספר עמודים");
                     page.requestFocus();
@@ -89,11 +127,12 @@ public class MainActivity extends AppCompatActivity {
                     author.requestFocus();
 
                 }
-                if (!etPage.isEmpty() && !etBook.isEmpty() && !etAuthor.isEmpty()) {
+                if (!etPage.isEmpty() && !etBook.isEmpty() && !etAuthor.isEmpty()&& flag) {
                     Map<String, Object> book = new HashMap<>();
                     book.put("title", etBook);
                     book.put("author", etAuthor);
                     book.put("pages", Integer.parseInt(etPage));
+                    book.put("pagesRead", Integer.parseInt(etRead));
 
                     tvStatus.setText("שומר...");
 
@@ -101,7 +140,18 @@ public class MainActivity extends AppCompatActivity {
                             .addOnSuccessListener(new OnSuccessListener<Void>() {
                                 @Override
                                 public void onSuccess(Void unused) {
-                                    tvStatus.setText("נשמר בענן");
+                                    int pageNum = Integer.parseInt(etPage);
+                                    int readNum = 0;
+                                    if (!etRead.isEmpty()) {
+                                        readNum = Integer.parseInt(etRead);
+                                    }
+
+                                    int percent = 0;
+                                    if (pageNum > 0) {
+                                        percent = (int) Math.round((readNum * 100.0) / pageNum);
+                                    }
+
+                                    tvStatus.setText("קראת " + readNum + " מתוך " + pageNum + " עמודים (" + percent + "%)");
                                     Toast.makeText(MainActivity.this, "הספר נשמר", Toast.LENGTH_SHORT).show();
                                 }
                             })
