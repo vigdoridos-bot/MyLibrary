@@ -55,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
                             public void onSuccess(DocumentSnapshot doc) {
                                 if (!doc.exists()) {
                                     tvStatus.setText("עוד אין ספר שמור");
-                                    return;
+                                     return;
                                 }
                                 book.setText(doc.getString("title"));
                                 author.setText(doc.getString("author"));
